@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>Plate Hunt — License Plate Game</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23facc15'/%3E%3Ctext x='50%25' y='58%25' text-anchor='middle' font-family='monospace' font-weight='900' font-size='28' fill='%23111'%3EUS%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#0b1220; --panel:#111a2e; --panel2:#152141; --ink:#e6ecff; --muted:#8c9ac4;
+    --accent:#facc15; --accent2:#22d3ee; --good:#22c55e; --warn:#f97316; --rare:#a855f7;
+    --line:#243559;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+  body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+  header{padding:14px 18px 10px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#0e1730,#0b1220)}
+  .logo{font-family:"SF Mono",Menlo,monospace;font-weight:900;font-size:20px;background:var(--accent);color:#111;padding:4px 9px;border-radius:6px;letter-spacing:1px}
+  h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.3px}
+  h1 span{color:var(--muted);font-weight:500;font-size:13px}
+  .grow{flex:1}
+  button,select,input{font:inherit;color:inherit}
+  .btn{background:var(--panel2);border:1px solid var(--line);color:var(--ink);padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px;transition:all .15s}
+  .btn:hover{background:#1d2c54;border-color:#345}
+  .btn.primary{background:var(--accent);color:#111;border-color:var(--accent)}
+  .btn.primary:hover{background:#fde047}
+  .btn.danger{background:transparent;color:#f87171;border-color:#7f1d1d}
+  .btn.danger:hover{background:#7f1d1d22}
+  .pill{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);padding:5px 10px;border-radius:999px;font-size:12px;color:var(--muted)}
+  .pill b{color:var(--ink)}
+
+  main{flex:1;display:grid;grid-template-columns:1fr 340px;gap:16px;padding:14px;min-height:0}
+  @media (max-width:900px){
+    main{grid-template-columns:1fr;padding:10px;gap:10px}
+    .side{order:2}
+  }
+  .map-wrap{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;min-height:0}
+  .map-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+  .progress{flex:1;min-width:160px;height:10px;background:#0a1226;border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+  .progress > div{height:100%;background:linear-gradient(90deg,var(--accent),var(--good));transition:width .4s}
+  svg.map{width:100%;height:auto;display:block;flex:1;min-height:0;background:radial-gradient(ellipse at 50% 40%,#0d1731 0%, #0a1124 100%);border-radius:10px}
+  svg.map path{fill:#1c2a4d;stroke:#3b4a72;stroke-width:.5;cursor:pointer;transition:fill .15s,stroke .15s}
+  svg.map path:hover{stroke:var(--accent);stroke-width:1.2}
+  svg.map path.spotted{fill:url(#spotGrad)}
+  svg.map path.rare.spotted{fill:url(#rareGrad)}
+  svg.map text.lbl{font-family:"SF Mono",Menlo,monospace;font-size:9px;font-weight:700;fill:#cfd9ff;text-anchor:middle;pointer-events:none;opacity:.55}
+  svg.map text.lbl.spotted{fill:#fff;opacity:1;text-shadow:0 1px 2px #000}
+  svg.map .dot{fill:#1c2a4d;stroke:#3b4a72;cursor:pointer}
+  svg.map .dot.spotted{fill:url(#spotGrad)}
+
+  .side{display:flex;flex-direction:column;gap:12px;min-height:0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .card h3{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:700}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .stat{background:var(--panel2);border-radius:10px;padding:10px;text-align:center}
+  .stat .n{font-size:22px;font-weight:800;color:var(--accent)}
+  .stat .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+  .recent{display:flex;flex-direction:column;gap:6px;max-height:230px;overflow:auto}
+  .recent-item{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--panel2);border-radius:8px;font-size:13px}
+  .recent-item .abbr{font-family:"SF Mono",Menlo,monospace;font-weight:800;color:var(--accent);width:30px}
+  .recent-item .nm{flex:1}
+  .recent-item .when{color:var(--muted);font-size:11px}
+  .recent-item.rare .abbr{color:var(--rare)}
+  .rare-list{display:flex;flex-wrap:wrap;gap:6px}
+  .rare-list .tag{background:var(--panel2);border:1px solid var(--line);padding:4px 8px;border-radius:6px;font-size:12px;font-family:"SF Mono",Menlo,monospace;cursor:pointer}
+  .rare-list .tag.spotted{background:linear-gradient(135deg,#a855f7,#7c3aed);color:#fff;border-color:transparent}
+  .rare-list .tag:hover{border-color:var(--rare)}
+
+  /* trip selector */
+  .trips{display:flex;gap:6px;align-items:center}
+  select.trip{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 8px;font-size:13px;flex:1;color:var(--ink)}
+
+  /* modal */
+  .modal-bg{position:fixed;inset:0;background:rgba(5,8,20,.7);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+  .modal-bg.show{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;width:100%;max-width:380px;padding:18px;box-shadow:0 30px 60px rgba(0,0,0,.5)}
+  .modal h2{margin:0 0 4px;font-size:20px}
+  .modal .sub{color:var(--muted);font-size:13px;margin-bottom:14px}
+  .modal label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:10px 0 4px}
+  .modal input,.modal select{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:14px;color:var(--ink)}
+  .modal-actions{display:flex;gap:8px;margin-top:16px;justify-content:flex-end}
+  .who-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .who-pills .who{background:var(--panel2);border:1px solid var(--line);padding:6px 10px;border-radius:99px;cursor:pointer;font-size:13px}
+  .who-pills .who.on{background:var(--accent);color:#111;border-color:var(--accent);font-weight:700}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#22c55e;color:#001;font-weight:700;padding:10px 18px;border-radius:99px;opacity:0;transition:all .3s;pointer-events:none;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.rare{background:linear-gradient(135deg,#a855f7,#22d3ee);color:#fff}
+
+  footer{padding:8px 14px;color:var(--muted);font-size:11px;text-align:center;border-top:1px solid var(--line)}
+  footer a{color:var(--accent2);text-decoration:none}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">US</div>
+  <h1>Plate Hunt <span id="tripName">— pick a trip</span></h1>
+  <div class="grow"></div>
+  <span class="pill"><b id="countNum">0</b>/51 spotted</span>
+</header>
+
+<main>
+  <section class="map-wrap">
+    <div class="map-toolbar">
+      <div class="trips">
+        <select class="trip" id="tripSel" aria-label="Active trip"></select>
+        <button class="btn" id="newTrip" title="New trip">+ Trip</button>
+      </div>
+      <div class="progress" aria-label="Progress"><div id="bar" style="width:0%"></div></div>
+      <button class="btn" id="shareBtn" title="Share progress">Share</button>
+      <button class="btn danger" id="resetBtn" title="Reset this trip">Reset</button>
+    </div>
+    <div id="mapHost" style="flex:1;min-height:0;display:flex"></div>
+  </section>
+
+  <aside class="side">
+    <div class="card">
+      <h3>Trip stats</h3>
+      <div class="stats">
+        <div class="stat"><div class="n" id="sCount">0</div><div class="l">States</div></div>
+        <div class="stat"><div class="n" id="sRare">0</div><div class="l">Rare</div></div>
+        <div class="stat"><div class="n" id="sToday">0</div><div class="l">Today</div></div>
+      </div>
+    </div>
+
+    <div class="card" style="flex:1;min-height:0;display:flex;flex-direction:column">
+      <h3>Recent finds</h3>
+      <div class="recent" id="recent"><div style="color:var(--muted);font-size:13px;padding:10px">No plates yet. Tap a state on the map when you spot one!</div></div>
+    </div>
+
+    <div class="card">
+      <h3>Hunt these rares 🦄</h3>
+      <div class="rare-list" id="rares"></div>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  Plate Hunt · works offline · saves locally · <a href="#" id="installBtn" style="display:none">Install app</a>
+  <span id="installSpacer"></span>
+</footer>
+
+<!-- Spot Modal -->
+<div class="modal-bg" id="spotModal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <h2 id="spotName">State</h2>
+    <div class="sub" id="spotSub">Mark this plate as spotted</div>
+    <label>Who saw it?</label>
+    <div class="who-pills" id="whoPills"></div>
+    <label>Note (optional)</label>
+    <input id="spotNote" placeholder="e.g. on I-95 near Florence" maxlength="80">
+    <div class="modal-actions">
+      <button class="btn" id="spotCancel">Cancel</button>
+      <button class="btn danger" id="spotRemove" style="display:none">Remove</button>
+      <button class="btn primary" id="spotSave">Mark spotted</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Trip Modal -->
+<div class="modal-bg" id="tripModal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <h2>New trip</h2>
+    <div class="sub">Start a fresh plate hunt for an upcoming trip.</div>
+    <label>Trip name</label>
+    <input id="tripInput" placeholder="e.g. San Diego June 2026" maxlength="40">
+    <div class="modal-actions">
+      <button class="btn" id="tripCancel">Cancel</button>
+      <button class="btn primary" id="tripCreate">Start trip</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="states.js"></script>
+<script src="app.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  const b = document.getElementById('installBtn');
+  b.style.display = 'inline'; b.onclick = async ev => { ev.preventDefault(); deferredPrompt.prompt(); deferredPrompt = null; b.style.display='none'; };
+});
+</script>
+</body>
+</html>
